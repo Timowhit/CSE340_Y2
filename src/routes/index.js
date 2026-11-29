@@ -7,8 +7,10 @@ import { loginLimiter, registerLimiter } from '../middleware/rateLimit.js';
 import {
     validateLogin,
     validateRegistration,
-    validateOrganization,
+    validateNewOrganization,
+    validateEditOrganization,
     validateProject,
+    validateProjectCategories,
     validateCategory
 } from '../middleware/validation.js';
 import {
@@ -25,7 +27,8 @@ import {
     showNewProjectForm,
     processNewProject,
     showEditProjectForm,
-    processEditProject
+    processEditProject,
+    processProjectCategories
 } from '../controllers/projects.js';
 import {
     showCategoriesPage,
@@ -52,11 +55,12 @@ router.get('/users', requireAdmin, showUsersPage);
 router.get('/organizations', showOrganizationsPage);
 router.get('/organization/:id', showOrganizationDetailsPage);
 router.get('/new-organization', requireAdmin, showNewOrganizationForm);
-router.post('/new-organization', requireAdmin, validateOrganization, processNewOrganization);
+router.post('/new-organization', requireAdmin, validateNewOrganization, processNewOrganization);
 router.get('/edit-organization/:id', requireAdmin, showEditOrganizationForm);
-router.post('/edit-organization/:id', requireAdmin, validateOrganization, processEditOrganization);
+router.post('/edit-organization/:id', requireAdmin, validateEditOrganization, processEditOrganization);
 router.get('/projects', showProjectsPage);
 router.get('/project/:id', showProjectDetailsPage);
+router.post('/project/:id/categories', requireAdmin, validateProjectCategories, processProjectCategories);
 router.get('/new-project', requireAdmin, showNewProjectForm);
 router.post('/new-project', requireAdmin, validateProject, processNewProject);
 router.get('/edit-project/:id', requireAdmin, showEditProjectForm);

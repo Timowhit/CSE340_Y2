@@ -24,6 +24,7 @@ const CATEGORY_NAME_MAX = 100;
 const YEAR_MIN = 1900; // keeps dates inside what PostgreSQL and the date picker handle sanely
 const YEAR_MAX = 2100;
 const MAX_ID = 2147483647; // largest value of a PostgreSQL INTEGER column
+const CATEGORY_IDS_MAX = 200; // far more than any project needs; stops oversized submissions
 
 // A bare file name (no slashes), because it is used as /images/<logo_filename>.
 const LOGO_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*\.(png|jpe?g|gif|svg|webp)$/i;
@@ -83,10 +84,19 @@ const validateRegistration = [
         .withMessage('Passwords do not match.')
 ];
 
-const validateOrganization = [
+const organizationDetails = [
     requiredText('name', 'Organization name', { min: ORG_NAME_MIN, max: ORG_NAME_MAX }),
     requiredText('description', 'Description', { max: ORG_DESCRIPTION_MAX }),
-    requiredEmail('contact_email', 'Contact email'),
+    requiredEmail('contact_email', 'Contact email')
+];
+
+// New organizations get the placeholder logo, so the create form has no logo field and a
+// posted logo_filename is ignored (collectForm only returns fields that have rules).
+const validateNewOrganization = organizationDetails;
+
+// The logo can only be changed while editing.
+const validateEditOrganization = [
+    ...organizationDetails,
     requiredText('logo_filename', 'Logo file name', { max: LOGO_MAX })
         .bail()
         .matches(LOGO_PATTERN)
@@ -111,6 +121,19 @@ const validateProject = [
         .isString().withMessage('Choose an organization.').bail()
         .trim()
         .isInt({ min: 1, max: MAX_ID }).withMessage('Choose an organization.')
+];
+
+// The category checkboxes all share the name `category_ids`. One ticked box arrives as a string
+// and none as undefined, so toArray() makes every case an array before each id is checked.
+// An empty list is valid: it removes every category from the project.
+const validateProjectCategories = [
+    body('category_ids')
+        .toArray()
+        .isArray({ max: CATEGORY_IDS_MAX }).withMessage('Too many categories were selected.'),
+    body('category_ids.*')
+        .trim()
+        .isInt({ min: 1, max: MAX_ID }).withMessage('Choose categories from the list.')
+        .toInt()
 ];
 
 const validateCategory = [
@@ -145,8 +168,10 @@ const collectForm = (req, fields) => {
 export {
     validateLogin,
     validateRegistration,
-    validateOrganization,
+    validateNewOrganization,
+    validateEditOrganization,
     validateProject,
+    validateProjectCategories,
     validateCategory,
     collectForm
 };

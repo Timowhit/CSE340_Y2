@@ -38,6 +38,7 @@
             <%- invalid('contact_email') ? 'aria-invalid="true" aria-describedby="form-errors"' : '' %>>
     </div>
 
+    <% if (locals.showLogoField) { %>
     <div class="form-field">
         <label for="logo_filename">Logo file name</label>
         <input
@@ -51,6 +52,9 @@
             <%- invalid('logo_filename') ? 'aria-invalid="true"' : '' %>>
         <p class="field-hint" id="logo-hint">The name of an image in <code>public/images</code>, such as <code>unityserve-logo.png</code>.</p>
     </div>
+    <% } else { %>
+    <p class="field-hint">A placeholder logo is assigned automatically. You can change it later by editing the organization.</p>
+    <% } %>
 
     <div class="form-actions">
         <button type="submit"><%= submitLabel %></button>

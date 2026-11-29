@@ -2,9 +2,10 @@ import {
     getUpcomingProjects,
     getProjectDetails,
     createProject,
-    updateProject
+    updateProject,
+    setProjectCategories
 } from '../models/projects.js';
-import { getCategoriesByProjectId } from '../models/categories.js';
+import { getAllCategories, getCategoriesByProjectId } from '../models/categories.js';
 import { getAllOrganizations } from '../models/organizations.js';
 import { parseId } from './parseId.js';
 import { collectForm } from '../middleware/validation.js';
@@ -41,6 +42,16 @@ const renderProjectForm = async (res, view, options) => {
     });
 };
 
+/**
+ * Renders the project detail page. Admins also get every category for the reassign form;
+ * everyone else only needs the categories assigned to this project.
+ */
+const renderProjectPage = async (res, project, { status = 200, errors = [] } = {}) => {
+    const categories = await getCategoriesByProjectId(project.project_id);
+    const allCategories = res.locals.isAdmin ? await getAllCategories() : [];
+    res.status(status).render('project', { title: project.title, project, categories, allCategories, errors });
+};
+
 const showProjectsPage = async (req, res, next) => {
     try {
         const projects = await getUpcomingProjects(5);
@@ -58,8 +69,7 @@ const showProjectDetailsPage = async (req, res, next) => {
         const project = await getProjectDetails(id);
         if (!project) return next();
 
-        const categories = await getCategoriesByProjectId(id);
-        res.render('project', { title: project.title, project, categories });
+        await renderProjectPage(res, project);
     } catch (err) {
         next(err);
     }
@@ -166,11 +176,41 @@ const processEditProject = async (req, res, next) => {
     }
 };
 
+const processProjectCategories = async (req, res, next) => {
+    try {
+        const id = parseId(req.params.id);
+        if (id === null) return next();
+
+        const project = await getProjectDetails(id);
+        if (!project) return next();
+
+        // The rules live in validateProjectCategories (src/middleware/validation.js).
+        const { data, errors } = collectForm(req, []);
+
+        if (errors.length === 0) {
+            try {
+                await setProjectCategories(id, data.category_ids ?? []);
+                req.session.flash = `Categories updated for "${project.title}".`;
+                return res.redirect(`/project/${id}`);
+            } catch (err) {
+                // A category was deleted after the page loaded.
+                if (err.code !== FOREIGN_KEY_VIOLATION) throw err;
+                errors.push({ field: 'category_ids', message: 'One of those categories no longer exists. Review the list and try again.' });
+            }
+        }
+
+        await renderProjectPage(res, project, { status: 400, errors });
+    } catch (err) {
+        next(err);
+    }
+};
+
 export {
     showProjectsPage,
     showProjectDetailsPage,
     showNewProjectForm,
     processNewProject,
     showEditProjectForm,
-    processEditProject
+    processEditProject,
+    processProjectCategories
 };

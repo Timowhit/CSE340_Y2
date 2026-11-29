@@ -6,6 +6,7 @@
     <main>
         <h1>Organization</h1>
         <h2><%= organization.name %></h2>
+        <img class="org-logo" src="/images/<%= organization.logo_filename %>" alt="<%= organization.name %> logo" width="96" height="96">
         <%- include('partials/flash') %>
         <p><%= organization.description %></p>
         <p>Contact: <a href="mailto:<%= organization.contact_email %>"><%= organization.contact_email %></a></p>

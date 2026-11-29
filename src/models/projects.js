@@ -110,11 +110,35 @@ const updateProject = async (id, { title, description, location, project_date, o
     return result.rows[0] ?? null;
 };
 
+/**
+ * Replaces the set of categories assigned to a project.
+ * One SQL statement, so PostgreSQL applies it all-or-nothing: the data-modifying CTE removes
+ * categories that were unticked, and the INSERT adds the ticked ones. If any category_id does
+ * not exist, the foreign key fails and nothing changes. An empty list clears all categories.
+ * @param {number} projectId
+ * @param {number[]} categoryIds - Already validated positive integers; duplicates are ignored.
+ * @returns {Promise<void>}
+ * @throws {Error} With code 23503 if the project or any category does not exist.
+ */
+const setProjectCategories = async (projectId, categoryIds) => {
+    const query = `
+        WITH removed AS (
+            DELETE FROM project_categories
+            WHERE project_id = $1 AND category_id <> ALL($2::int[])
+        )
+        INSERT INTO project_categories (project_id, category_id)
+        SELECT $1, category_id FROM unnest($2::int[]) AS category_id
+        ON CONFLICT (project_id, category_id) DO NOTHING;
+    `;
+    await db.query(query, [projectId, [...new Set(categoryIds)]]);
+};
+
 export {
     getUpcomingProjects,
     getProjectDetails,
     getProjectsByOrganizationId,
     getProjectsByCategoryId,
     createProject,
-    updateProject
+    updateProject,
+    setProjectCategories
 };

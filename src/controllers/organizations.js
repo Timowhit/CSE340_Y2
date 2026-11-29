@@ -8,9 +8,11 @@ import { getProjectsByOrganizationId } from '../models/projects.js';
 import { parseId } from './parseId.js';
 import { collectForm } from '../middleware/validation.js';
 
-const FORM_FIELDS = ['name', 'description', 'contact_email', 'logo_filename'];
+// The create form has no logo field: new organizations get the placeholder logo (see the model).
+const CREATE_FIELDS = ['name', 'description', 'contact_email'];
+const EDIT_FIELDS = [...CREATE_FIELDS, 'logo_filename'];
 
-const EMPTY_VALUES = { name: '', description: '', contact_email: '', logo_filename: '' };
+const EMPTY_VALUES = { name: '', description: '', contact_email: '' };
 
 const showOrganizationsPage = async (req, res, next) => {
     try {
@@ -49,8 +51,8 @@ const showNewOrganizationForm = (req, res) => {
 
 const processNewOrganization = async (req, res, next) => {
     try {
-        // The rules live in validateOrganization (src/middleware/validation.js), run by the route.
-        const { values, errors } = collectForm(req, FORM_FIELDS);
+        // The rules live in validateNewOrganization (src/middleware/validation.js), run by the route.
+        const { values, errors } = collectForm(req, CREATE_FIELDS);
 
         if (errors.length === 0) {
             const organization = await createOrganization(values);
@@ -82,6 +84,7 @@ const showEditOrganizationForm = async (req, res, next) => {
             formAction: `/edit-organization/${organization.organization_id}`,
             submitLabel: 'Save Changes',
             cancelHref: `/organization/${organization.organization_id}`,
+            showLogoField: true,
             values: {
                 name: organization.name,
                 description: organization.description,
@@ -100,7 +103,7 @@ const processEditOrganization = async (req, res, next) => {
         const id = parseId(req.params.id);
         if (id === null) return next();
 
-        const { values, errors } = collectForm(req, FORM_FIELDS);
+        const { values, errors } = collectForm(req, EDIT_FIELDS);
 
         if (errors.length === 0) {
             const updated = await updateOrganization(id, values);
@@ -114,6 +117,7 @@ const processEditOrganization = async (req, res, next) => {
             formAction: `/edit-organization/${id}`,
             submitLabel: 'Save Changes',
             cancelHref: `/organization/${id}`,
+            showLogoField: true,
             values,
             errors
         });

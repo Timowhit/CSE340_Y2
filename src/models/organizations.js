@@ -1,5 +1,9 @@
 import db from './db.js'
 
+// Every new organization starts with this image (a file in public/images). The logo can only be
+// changed afterwards, from the edit form.
+const PLACEHOLDER_LOGO = 'placeholder-logo.svg';
+
 const getAllOrganizations = async() => {
     const query = `
         SELECT organization_id, name, description, contact_email, logo_filename
@@ -28,17 +32,17 @@ const getOrganizationDetails = async (id) => {
 };
 
 /**
- * Inserts a new organization.
- * @param {{name: string, description: string, contact_email: string, logo_filename: string}} values - Already validated.
+ * Inserts a new organization with the placeholder logo.
+ * @param {{name: string, description: string, contact_email: string}} values - Already validated.
  * @returns {Promise<{organization_id: number, name: string}>} The created organization.
  */
-const createOrganization = async ({ name, description, contact_email, logo_filename }) => {
+const createOrganization = async ({ name, description, contact_email }) => {
     const query = `
         INSERT INTO organization (name, description, contact_email, logo_filename)
         VALUES ($1, $2, $3, $4)
         RETURNING organization_id, name;
     `;
-    const result = await db.query(query, [name, description, contact_email, logo_filename]);
+    const result = await db.query(query, [name, description, contact_email, PLACEHOLDER_LOGO]);
     return result.rows[0];
 };
 
@@ -60,6 +64,7 @@ const updateOrganization = async (id, { name, description, contact_email, logo_f
 };
 
 export {
+    PLACEHOLDER_LOGO,
     getAllOrganizations,
     getOrganizationDetails,
     createOrganization,

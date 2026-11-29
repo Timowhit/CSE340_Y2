@@ -20,8 +20,8 @@ There is no frontend framework, bundler, or TypeScript.
 ## Features
 
 - **Home** page with the network's mission and logo
-- **Organizations**: list of partner organizations, a detail page for each with its contact email and projects, and forms to **create** and **edit** organizations
-- **Projects**: the next five upcoming projects (soonest first), a detail page with date, location, organization, and category tags, and forms to **create** and **edit** projects (organization picker, date validation)
+- **Organizations**: list of partner organizations, a detail page for each with its contact email and projects, and forms to **create** and **edit** organizations. New organizations automatically get a placeholder logo (`public/images/placeholder-logo.svg`); the logo can only be changed from the edit form, and it shows on both the list and detail pages
+- **Projects**: the next five upcoming projects (soonest first), a detail page with date, location, organization, and category tags, forms to **create** and **edit** projects (organization picker, date validation), and an admin-only checklist on the detail page to **reassign a project's categories**
 - **Categories**: list of categories, a detail page listing the projects in each, and forms to **create** and **edit** categories (server-side validation, duplicate-name detection)
 - Rendered **404** and **500** error pages
 - Light and dark themes, responsive layout, keyboard-visible focus, and reduced-motion support
@@ -119,6 +119,7 @@ When it starts correctly you should see `Database connection successful` followe
 | POST   | `/new-project`        | Create a project                             |
 | GET    | `/edit-project/:id`   | Edit project form                            |
 | POST   | `/edit-project/:id`   | Update a project                             |
+| POST   | `/project/:id/categories` | Replace a project's categories (admin)   |
 | GET    | `/categories`         | All categories                               |
 | GET    | `/category/:id`       | One category and its projects                |
 | GET    | `/new-category`       | New category form                            |
@@ -126,7 +127,7 @@ When it starts correctly you should see `Database connection successful` followe
 | GET    | `/edit-category/:id`  | Edit category form                           |
 | POST   | `/edit-category/:id`  | Update a category                            |
 
-**Admin-only routes:** `/users` and every `new-*` and `edit-*` route above (both the GET form and the POST submit) are protected by `requireRole('admin')`. Visitors who are not logged in are redirected to `/login` and sent back afterwards; logged-in users without the `admin` role are redirected to `/dashboard` with a message. The Add/Edit buttons and the dashboard's "View all users" link are only rendered for admins. `/dashboard` only needs `requireLogin`, so any logged-in user can open it.
+**Admin-only routes:** `/users`, `POST /project/:id/categories`, and every `new-*` and `edit-*` route above (both the GET form and the POST submit) are protected by `requireRole('admin')`. Visitors who are not logged in are redirected to `/login` and sent back afterwards; logged-in users without the `admin` role are redirected to `/dashboard` with a message. The Add/Edit buttons and the dashboard's "View all users" link are only rendered for admins. `/dashboard` only needs `requireLogin`, so any logged-in user can open it.
 
 Route IDs are validated by `parseId` (positive 32-bit integers only). Invalid or unknown IDs fall through to the 404 page.
 

@@ -17,12 +17,40 @@
         <% if (locals.isAdmin) { %>
         <p><a class="button" href="/edit-project/<%= project.project_id %>">Edit project</a></p>
         <% } %>
+        <h3>Categories</h3>
         <% if (categories.length > 0) { %>
             <div class="tags" aria-label="Categories">
                 <% categories.forEach(category => { %>
                     <a class="tag" href="/category/<%= category.category_id %>"><%= category.name %></a>
                 <% }); %>
             </div>
+        <% } else { %>
+            <p>No categories are assigned to this project yet.</p>
+        <% } %>
+
+        <% if (locals.isAdmin) { %>
+            <%- include('partials/form-errors') %>
+            <% if (allCategories.length === 0) { %>
+                <p>There are no categories to assign yet. <a href="/new-category">Add a category</a>.</p>
+            <% } else { %>
+                <form class="record-form" method="post" action="/project/<%= project.project_id %>/categories">
+                    <%- include('partials/csrf-field') %>
+                    <fieldset class="check-group">
+                        <legend>Reassign categories</legend>
+                        <% allCategories.forEach(category => { %>
+                            <label class="check">
+                                <input type="checkbox" name="category_ids" value="<%= category.category_id %>"
+                                    <%- categories.some(assigned => assigned.category_id === category.category_id) ? 'checked' : '' %>>
+                                <%= category.name %>
+                            </label>
+                        <% }); %>
+                    </fieldset>
+                    <p class="field-hint">Tick the categories that fit this project. Unticking all of them removes every category.</p>
+                    <div class="form-actions">
+                        <button type="submit">Update categories</button>
+                    </div>
+                </form>
+            <% } %>
         <% } %>
     </main>
 

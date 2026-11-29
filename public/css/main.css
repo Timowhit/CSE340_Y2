@@ -967,6 +967,52 @@ footer p {
 }
 
 
+/* Organization logo on the details page (same white tile as the list page) */
+.org-logo {
+    display: block;
+    width: 96px;
+    height: 96px;
+    margin-block: 16px;
+    padding: 10px;
+    object-fit: contain;
+    background: #ffffff;
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-sm);
+}
+
+/* Category checklist on the project details page */
+.check-group {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding: 16px 20px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+}
+
+.check-group legend {
+    padding: 0 8px;
+    color: var(--text);
+    font-size: 0.9375rem;
+    font-weight: 600;
+}
+
+.check {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    cursor: pointer;
+}
+
+.check input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    accent-color: var(--accent);
+}
+
 /* ==========================================================================
    End of main.css
    ========================================================================== */
