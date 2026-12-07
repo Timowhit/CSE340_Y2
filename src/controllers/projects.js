@@ -7,6 +7,7 @@ import {
 } from '../models/projects.js';
 import { getAllCategories, getCategoriesByProjectId } from '../models/categories.js';
 import { getAllOrganizations } from '../models/organizations.js';
+import { isVolunteering } from '../models/volunteers.js';
 import { parseId } from './parseId.js';
 import { collectForm } from '../middleware/validation.js';
 
@@ -45,11 +46,18 @@ const renderProjectForm = async (res, view, options) => {
 /**
  * Renders the project detail page. Admins also get every category for the reassign form;
  * everyone else only needs the categories assigned to this project.
+ * Logged-in users also get whether they volunteer for it (anonymous visitors see no volunteer UI).
  */
 const renderProjectPage = async (res, project, { status = 200, errors = [] } = {}) => {
-    const categories = await getCategoriesByProjectId(project.project_id);
-    const allCategories = res.locals.isAdmin ? await getAllCategories() : [];
-    res.status(status).render('project', { title: project.title, project, categories, allCategories, errors });
+    const user = res.locals.user;
+    const [categories, allCategories, volunteering] = await Promise.all([
+        getCategoriesByProjectId(project.project_id),
+        res.locals.isAdmin ? getAllCategories() : [],
+        user ? isVolunteering(user.id, project.project_id) : false
+    ]);
+    res.status(status).render('project', {
+        title: project.title, project, categories, allCategories, errors, volunteering
+    });
 };
 
 const showProjectsPage = async (req, res, next) => {

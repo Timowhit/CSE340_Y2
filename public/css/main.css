@@ -940,6 +940,92 @@ footer p {
     }
 }
 
+/* Section headings inside a page (project "Volunteer"/"Categories", dashboard projects) */
+main > h3 {
+    margin-top: clamp(32px, 4.5vw, 44px);
+    font-size: 1.375rem;
+    font-weight: 600;
+}
+
+/* Volunteer sign-up: a one-button form that sits in the page flow (project page, dashboard) */
+.inline-form {
+    margin: 12px 0 0;
+}
+
+.inline-form button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 24px;
+    background: var(--accent);
+    color: var(--on-accent);
+    border: 2px solid var(--accent);
+    border-radius: var(--radius-pill);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s var(--ease), border-color 0.15s var(--ease),
+                box-shadow 0.15s var(--ease);
+}
+
+.inline-form button:hover {
+    background: var(--accent-strong);
+    border-color: var(--accent-strong);
+    box-shadow: var(--shadow-sm);
+}
+
+/* Less prominent action (leaving a project): outlined instead of filled */
+.inline-form button.button-secondary {
+    background: transparent;
+    color: var(--danger);
+    border-color: var(--danger);
+}
+
+.inline-form button.button-secondary:hover {
+    background: color-mix(in srgb, var(--danger) 10%, transparent);
+    color: var(--danger);
+    border-color: var(--danger);
+}
+
+/* "You are volunteering" confirmation: icon + words, so it never relies on colour alone */
+main > p.volunteer-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--green) 14%, transparent);
+    color: var(--text);
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+/* Dashboard volunteer cards: project info on the left, Remove button on the right */
+main li.volunteer-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+}
+
+main li.volunteer-card .inline-form {
+    margin: 0;
+}
+
+@media (max-width: 640px) {
+    main li.volunteer-card {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+
+@media print {
+    .inline-form {
+        display: none;
+    }
+}
+
 /* Category tags (project detail page) */
 .tags {
     display: flex;
@@ -1015,4 +1101,4 @@ footer p {
 
 /* ==========================================================================
    End of main.css
-   ========================================================================== */
+   ========================================================================== */

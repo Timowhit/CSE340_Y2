@@ -1,9 +1,11 @@
 -- ========================================
 -- Reset: drop the tables this script owns so it can be re-run
 -- ========================================
--- WARNING: this deletes every organization, project, and category (and their links).
+-- WARNING: this deletes every organization, project, and category (and their links),
+-- plus every volunteer sign-up, because sign-ups point at projects.
 -- The users and session tables further down are never dropped.
 -- Children first, so foreign keys never block a drop.
+DROP TABLE IF EXISTS project_volunteers;
 DROP TABLE IF EXISTS project_categories;
 DROP TABLE IF EXISTS projects;
 DROP TABLE IF EXISTS categories;
@@ -111,6 +113,28 @@ INSERT INTO users (name, email, password_hash, role) VALUES
     ('Site Admin', 'admin@example.org', '41b2542b91d412f5e963cf7fdfb7b06d:7e3642569a108f831b83841dfa56a921f9b11009b7238dd453f7866e9a7e641da75acee1b1dbf836e1ce3f5c3e32320b5535fd3f1676c5f3afe1d1d15781c37a', 'admin'),
     ('Sample Volunteer', 'volunteer@example.org', 'fe1b8ed281e45885a0e9c753ced2b505:059d339a93e32e1e6987ce72137fe6f49816c46924ee4c65189a016b06e34d636a7a857dac8ec016e31abc1f9c55237a5a8ee34ba9e87d273620cc1c4d942fe6', 'volunteer')
 ON CONFLICT (email) DO UPDATE SET password_hash = EXCLUDED.password_hash;
+
+
+-- ============================================
+-- Volunteer sign-ups: many users <-> many projects
+-- Created after users because it references both users and projects.
+-- The reset at the top drops it with the projects, so a re-run starts with no sign-ups.
+-- To add it to an existing database without losing data, run only this section
+-- (CREATE ... IF NOT EXISTS makes it safe to run more than once).
+-- ============================================
+
+CREATE TABLE IF NOT EXISTS project_volunteers (
+    user_id INTEGER NOT NULL,
+    project_id INTEGER NOT NULL,
+    signed_up_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (user_id, project_id),   -- a user can sign up for a project only once
+    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
+    FOREIGN KEY (project_id) REFERENCES projects(project_id) ON DELETE CASCADE
+);
+
+-- The primary key already indexes lookups by user_id (the dashboard list);
+-- this one covers lookups and cascading deletes by project_id.
+CREATE INDEX IF NOT EXISTS idx_project_volunteers_project_id ON project_volunteers (project_id);
 
 
 -- ============================================

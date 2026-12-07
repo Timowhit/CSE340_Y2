@@ -38,6 +38,7 @@ import {
     showEditCategoryForm,
     processEditCategory
 } from '../controllers/categories.js';
+import { processVolunteer, processUnvolunteer } from '../controllers/volunteers.js';
 
 const router = Router();
 
@@ -61,6 +62,9 @@ router.post('/edit-organization/:id', requireAdmin, validateEditOrganization, pr
 router.get('/projects', showProjectsPage);
 router.get('/project/:id', showProjectDetailsPage);
 router.post('/project/:id/categories', requireAdmin, validateProjectCategories, processProjectCategories);
+// Any logged-in user can sign up or step down; requireLogin blocks anonymous POSTs.
+router.post('/project/:id/volunteer', requireLogin, processVolunteer);
+router.post('/project/:id/unvolunteer', requireLogin, processUnvolunteer);
 router.get('/new-project', requireAdmin, showNewProjectForm);
 router.post('/new-project', requireAdmin, validateProject, processNewProject);
 router.get('/edit-project/:id', requireAdmin, showEditProjectForm);
