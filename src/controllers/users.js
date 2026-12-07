@@ -1,15 +1,21 @@
 import { getAllUsers, createUser } from '../models/users.js';
 import { hashPassword } from '../utils/password.js';
 import { collectForm } from '../middleware/validation.js';
+import { getProjectsByVolunteer } from '../models/volunteers.js';
 
 const UNIQUE_VIOLATION = '23505'; // PostgreSQL error code for a duplicate unique value
 
 const renderRegister = (res, status, values, errors) =>
     res.status(status).render('register', { title: 'Register', values, errors });
 
-const showDashboard = (req, res) => {
-    const { name, email } = req.session.user;
-    res.render('dashboard', { title: 'Dashboard', name, email });
+const showDashboard = async (req, res, next) => {
+    try {
+        const { id, name, email } = req.session.user;
+        const volunteerProjects = await getProjectsByVolunteer(id);
+        res.render('dashboard', { title: 'Dashboard', name, email, volunteerProjects });
+    } catch (err) {
+        next(err);
+    }
 };
 
 const showUsersPage = async (req, res, next) => {

@@ -22,6 +22,7 @@ There is no frontend framework, bundler, or TypeScript.
 - **Home** page with the network's mission and logo
 - **Organizations**: list of partner organizations, a detail page for each with its contact email and projects, and forms to **create** and **edit** organizations. New organizations automatically get a placeholder logo (`public/images/placeholder-logo.svg`); the logo can only be changed from the edit form, and it shows on both the list and detail pages
 - **Projects**: the next five upcoming projects (soonest first), a detail page with date, location, organization, and category tags, forms to **create** and **edit** projects (organization picker, date validation), and an admin-only checklist on the detail page to **reassign a project's categories**
+- **Volunteering**: logged-in users can sign up to volunteer for a project from its detail page; the page then says "You are volunteering for this project" and offers a button to step down. The dashboard lists every project the user has signed up for, each with a Remove button. Visitors who are not logged in see no volunteer controls
 - **Categories**: list of categories, a detail page listing the projects in each, and forms to **create** and **edit** categories (server-side validation, duplicate-name detection)
 - Rendered **404** and **500** error pages
 - Light and dark themes, responsive layout, keyboard-visible focus, and reduced-motion support
@@ -47,7 +48,7 @@ Create an empty PostgreSQL database, then run the schema and seed data:
 psql "$DB_URL" -f src/setup.sql
 ```
 
-> **Warning:** `src/setup.sql` is the source of truth for the schema, but it is **destructive**. It starts by running `DROP TABLE IF EXISTS` on `project_categories`, `projects`, `categories`, and `organization`, so every organization, project, and category is deleted and re-seeded each time. Do not run it against a database that holds data you want to keep. Because of that reset, the script can be run any number of times without errors. The `users` and `session` tables are never dropped.
+> **Warning:** `src/setup.sql` is the source of truth for the schema, but it is **destructive**. It starts by running `DROP TABLE IF EXISTS` on `project_volunteers`, `project_categories`, `projects`, `categories`, and `organization`, so every organization, project, category, and volunteer sign-up is deleted and re-seeded each time. Do not run it against a database that holds data you want to keep. Because of that reset, the script can be run any number of times without errors. The `users` and `session` tables are never dropped.
 
 The script creates and seeds:
 
@@ -57,6 +58,9 @@ The script creates and seeds:
 - `project_categories` (junction table linking projects and categories)
 - `users` (2 development accounts: one `admin`, one `volunteer`)
 - `session` (login sessions, managed by `connect-pg-simple`)
+- `project_volunteers` (junction table linking users and the projects they volunteer for; starts empty)
+
+**Adding volunteering to a database that already has data:** run only the `project_volunteers` section of `src/setup.sql` (it uses `CREATE TABLE IF NOT EXISTS` and `CREATE INDEX IF NOT EXISTS`, so it changes nothing else and is safe to run more than once).
 
 **Adding login to a database that already has data:** do not re-run the whole script. Run only the `users` and `session` sections at the bottom of `src/setup.sql` (they use `CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`, and an upsert for the sample accounts, so they are safe to run on their own and more than once). Re-running the `users` section resets the two sample accounts' passwords to the values listed under Security Notes, which repairs a database seeded with an older, incorrect admin hash.
 
@@ -105,7 +109,7 @@ When it starts correctly you should see `Database connection successful` followe
 | POST   | `/logout`             | Log out (ends the session)                   |
 | GET    | `/register`           | Registration form                            |
 | POST   | `/register`           | Create a volunteer account                   |
-| GET    | `/dashboard`          | Logged-in user's name and email (login required) |
+| GET    | `/dashboard`          | Logged-in user's account and volunteer projects (login required) |
 | GET    | `/users`              | All registered users and roles (admin only)  |
 | GET    | `/organizations`      | All partner organizations                    |
 | GET    | `/organization/:id`   | One organization and its projects            |
@@ -120,6 +124,8 @@ When it starts correctly you should see `Database connection successful` followe
 | GET    | `/edit-project/:id`   | Edit project form                            |
 | POST   | `/edit-project/:id`   | Update a project                             |
 | POST   | `/project/:id/categories` | Replace a project's categories (admin)   |
+| POST   | `/project/:id/volunteer`   | Sign up to volunteer (login required)    |
+| POST   | `/project/:id/unvolunteer` | Stop volunteering (login required)       |
 | GET    | `/categories`         | All categories                               |
 | GET    | `/category/:id`       | One category and its projects                |
 | GET    | `/new-category`       | New category form                            |
@@ -127,7 +133,7 @@ When it starts correctly you should see `Database connection successful` followe
 | GET    | `/edit-category/:id`  | Edit category form                           |
 | POST   | `/edit-category/:id`  | Update a category                            |
 
-**Admin-only routes:** `/users`, `POST /project/:id/categories`, and every `new-*` and `edit-*` route above (both the GET form and the POST submit) are protected by `requireRole('admin')`. Visitors who are not logged in are redirected to `/login` and sent back afterwards; logged-in users without the `admin` role are redirected to `/dashboard` with a message. The Add/Edit buttons and the dashboard's "View all users" link are only rendered for admins. `/dashboard` only needs `requireLogin`, so any logged-in user can open it.
+**Admin-only routes:** `/users`, `POST /project/:id/categories`, and every `new-*` and `edit-*` route above (both the GET form and the POST submit) are protected by `requireRole('admin')`. Visitors who are not logged in are redirected to `/login` and sent back afterwards; logged-in users without the `admin` role are redirected to `/dashboard` with a message. The Add/Edit buttons and the dashboard's "View all users" link are only rendered for admins. `/dashboard`, `POST /project/:id/volunteer`, and `POST /project/:id/unvolunteer` only need `requireLogin`, so any logged-in user can use them. The volunteer actions are buttons in small POST forms (not plain links) because they change data, which means they also carry the CSRF token.
 
 Route IDs are validated by `parseId` (positive 32-bit integers only). Invalid or unknown IDs fall through to the 404 page.
 
@@ -149,6 +155,7 @@ src/
     categories.js
     auth.js                  # login / logout
     users.js                 # dashboard, admin users list, registration
+    volunteers.js            # volunteer sign-up / removal
     parseId.js
   models/                    # Data access only (all SQL lives here)
     db.js                    # Connection pool + testConnection
@@ -156,6 +163,7 @@ src/
     projects.js
     categories.js
     users.js
+    volunteers.js            # project_volunteers sign-ups
   views/                     # EJS templates
     partials/                # head, header, footer, category-form
     errors/                  # 403, 404, 429 and 500 pages
@@ -182,9 +190,10 @@ projects (project_id PK, organization_id FK, title, description, location, proje
 categories (category_id PK, name UNIQUE)
 project_categories (project_id FK, category_id FK, PRIMARY KEY (project_id, category_id))
 users (user_id PK, name, email UNIQUE, password_hash, role CHECK IN ('admin', 'volunteer'))
+project_volunteers (user_id FK, project_id FK, signed_up_at, PRIMARY KEY (user_id, project_id))
 ```
 
-Deleting an organization cascades to its projects. Deleting a project or category cascades to the junction rows. The table is named `organization` (singular) while the others are plural; this is a known inconsistency and should only be changed as a deliberate migration.
+Deleting an organization cascades to its projects. Deleting a project or category cascades to the junction rows. Deleting a user or a project removes their volunteer sign-ups. The table is named `organization` (singular) while the others are plural; this is a known inconsistency and should only be changed as a deliberate migration.
 
 ## Security Notes
 
@@ -214,6 +223,7 @@ There is no automated test suite yet (`npm test` is a placeholder). Before consi
 - An unknown URL shows the 404 page
 - Layout looks right at mobile and desktop widths, in light and dark mode
 - Keyboard-only navigation works with visible focus
+- Volunteering: logged out, a project page shows no volunteer controls; logged in, Volunteer adds the project to `/dashboard`, the project page then says you are volunteering, and Remove (on either page) takes it off again
 
 ## Contributing
 

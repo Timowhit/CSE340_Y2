@@ -10,6 +10,28 @@
     <% if (locals.isAdmin) { %>
     <p><a class="button" href="/users">View all users</a></p>
     <% } %>
+
+    <h3>Projects you are volunteering for</h3>
+    <% if (volunteerProjects.length === 0) { %>
+        <p>You have not signed up for any projects yet. <a href="/projects">Browse service projects</a> to find one.</p>
+    <% } else { %>
+        <ul>
+            <% volunteerProjects.forEach(project => { %>
+                <li class="volunteer-card">
+                    <div>
+                        <a href="/project/<%= project.project_id %>"><strong><%= project.title %></strong></a><br>
+                        <%= project.project_date %> · <%= project.location %><br>
+                        <a href="/organization/<%= project.organization_id %>"><%= project.organization_name %></a>
+                    </div>
+                    <form class="inline-form" method="post" action="/project/<%= project.project_id %>/unvolunteer">
+                        <%- include('partials/csrf-field') %>
+                        <input type="hidden" name="return_to" value="dashboard">
+                        <button type="submit" class="button-secondary" aria-label="Remove me as a volunteer for <%= project.title %>">Remove</button>
+                    </form>
+                </li>
+            <% }); %>
+        </ul>
+    <% } %>
 </main>
 
 <%- include('partials/footer') %>

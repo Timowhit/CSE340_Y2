@@ -17,6 +17,25 @@
         <% if (locals.isAdmin) { %>
         <p><a class="button" href="/edit-project/<%= project.project_id %>">Edit project</a></p>
         <% } %>
+
+        <% if (locals.user) { %>
+            <h3>Volunteer</h3>
+            <% if (locals.volunteering) { %>
+                <p class="volunteer-status">
+                    <span aria-hidden="true">&#10003;</span> You are volunteering for this project.
+                </p>
+                <form class="inline-form" method="post" action="/project/<%= project.project_id %>/unvolunteer">
+                    <%- include('partials/csrf-field') %>
+                    <button type="submit" class="button-secondary">Remove me as a volunteer</button>
+                </form>
+            <% } else { %>
+                <form class="inline-form" method="post" action="/project/<%= project.project_id %>/volunteer">
+                    <%- include('partials/csrf-field') %>
+                    <button type="submit">Volunteer for this project</button>
+                </form>
+            <% } %>
+        <% } %>
+
         <h3>Categories</h3>
         <% if (categories.length > 0) { %>
             <div class="tags" aria-label="Categories">
@@ -57,4 +76,4 @@
     <%- include('partials/footer') %>
 </body>
 
-</html>
+</html>
