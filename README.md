@@ -56,13 +56,13 @@ The script creates and seeds:
 - `projects` (3 sample projects, linked to the first organization)
 - `categories` (4 sample categories)
 - `project_categories` (junction table linking projects and categories)
-- `users` (2 development accounts: one `admin`, one `volunteer`)
+- `users` (one development volunteer account; no administrator account is seeded)
 - `session` (login sessions, managed by `connect-pg-simple`)
 - `project_volunteers` (junction table linking users and the projects they volunteer for; starts empty)
 
 **Adding volunteering to a database that already has data:** run only the `project_volunteers` section of `src/setup.sql` (it uses `CREATE TABLE IF NOT EXISTS` and `CREATE INDEX IF NOT EXISTS`, so it changes nothing else and is safe to run more than once).
 
-**Adding login to a database that already has data:** do not re-run the whole script. Run only the `users` and `session` sections at the bottom of `src/setup.sql` (they use `CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`, and an upsert for the sample accounts, so they are safe to run on their own and more than once). Re-running the `users` section resets the two sample accounts' passwords to the values listed under Security Notes, which repairs a database seeded with an older, incorrect admin hash.
+**Adding login to a database that already has data:** do not re-run the whole script. Run only the `users` and `session` sections at the bottom of `src/setup.sql`. The setup creates a volunteer sample account only; it does not seed an administrator. To grant admin access, register a trusted account and promote its verified email with a deliberate SQL update.
 
 **Upgrading an existing login setup:** logins are now stored in a `session` table (see Security Notes). The app now creates the `session` table itself on first use (`createTableIfMissing`), but you should still run the `session` section of `src/setup.sql` so the table and its index match the schema file. Everyone is logged out once when you deploy, because the old in-memory sessions do not carry over.
 
@@ -89,6 +89,16 @@ ENABLE_SQL_LOGGING=true
 | `DB_SSL_INSECURE`    | No       | `true` keeps TLS encryption but skips certificate verification                               |
 
 **TLS behavior** (see `src/models/db.js`): connections are strict by default (`ssl: true`). If you hit certificate errors, prefer setting `DB_CA` to your provider's CA. Use `DB_SSL_INSECURE=true` only for local troubleshooting, never in production.
+
+### Database migrations
+
+For existing databases, run versioned migrations instead of rerunning the destructive setup script:
+
+```bash
+npm run migrate
+```
+
+The migration runner uses `DB_URL`, creates a `schema_migrations` tracking table, and applies each pending `.sql` file once inside a transaction. Keep production credentials out of source control. The first migration removes the two known development admin accounts (`admin@example.com` and `admin@example.org`) without deleting other users or application data.
 
 ### 4. Run the app
 
@@ -168,6 +178,10 @@ src/
     partials/                # head, header, footer, category-form
     errors/                  # 403, 404, 429 and 500 pages
   setup.sql                  # Canonical schema + seed data
+scripts/
+  migrate.js                 # Applies pending SQL migrations in order
+migrations/
+  001_remove_demo_admin_accounts.sql
 public/
   css/main.css               # Single token-driven stylesheet (light + dark)
   js/organizations.js        # Client script (see Known Issues)
@@ -201,7 +215,7 @@ Deleting an organization cascades to its projects. Deleting a project or categor
 - Server-side validation on every form (login, register, and every create/edit form) using `express-validator`. The rules live in `src/middleware/validation.js` and are applied as route middleware (`router.post('/login', loginLimiter, validateLogin, processLogin)`); controllers read the result with `collectForm`. Values trimmed; required fields, length limits, email format, a plain-file-name check on logo names, real-calendar-date check on project dates). Client-side `required`/`maxlength`/`type` attributes mirror these, but the server never trusts them.
 - Errors show a generic message to users; details go to the server log only.
 - **Authentication and roles:** users log in with email and password (hashed with scrypt). The session stores only `{ id, name, email, role }`, and the session ID is regenerated on login and logout. Sessions live in the PostgreSQL `session` table (not in server memory), so they survive restarts, and each login expires after 8 hours. New accounts come from `/register` and are always `volunteer`; the role is never read from the form. `requireLogin` guards `/dashboard`, and `requireRole('admin')` guards `/users` and every create/edit route. On every request from a logged-in user, `refreshSessionUser` re-reads that user from the database (one primary-key lookup), so a role change takes effect on their next request and a deleted account is logged out immediately.
-- **Sample accounts (development only):** `admin@example.org` / `Admin#2026-demo` and `volunteer@example.org` / `Volunteer#2026-demo`, created by `src/setup.sql`. Remove or change them before deploying.
+- **Sample account (development only):** `volunteer@example.org` / `Volunteer#2026-demo`. No admin account or admin password is seeded. Register a trusted account and explicitly promote it to the `admin` role when needed.
 - **CSRF protection:** every POST must carry a per-session random token (hidden `_csrf` field, included by `partials/csrf-field.ejs`), checked in constant time by `src/middleware/csrf.js`. A missing or wrong token gets a 403 page. Any new form must include that partial. The session cookie is also `HttpOnly` and `SameSite=Lax` (plus `Secure` in production).
 - **Security headers:** `helmet` sets a Content-Security-Policy that only allows this site's own scripts, styles, and images, plus clickjacking, MIME-sniffing, and referrer protections. Because of the CSP, views must not use inline `<script>` blocks or inline event handlers such as `onclick`; put scripts in `public/js/`.
 - **Rate limiting:** `POST /login` allows 10 failed attempts per IP address per 15 minutes (successful logins are not counted), and `POST /register` allows 10 attempts per IP address per hour. Over the limit returns a 429 page. Counters are kept in server memory, so they reset on restart and are not shared if you run more than one instance.
