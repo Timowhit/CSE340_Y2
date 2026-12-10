@@ -1,26 +1,20 @@
 <%- include('partials/head') %>
+<%- include('partials/header') %>
 
-<body>
-    <%- include('partials/header') %>
+<main>
+    <h2>Welcome to the CSE 340 Service Network!</h2>
+    <%- include('partials/flash') %>
+    <p>Our mission is to promote service across the world by connecting volunteers with service opportunities in
+        their community.</p>
 
-    <main>
-        <!-- <h1><%= locals.title || 'CSE 340 Service Network' %></h1> -->
-        <h2>Welcome to the CSE 340 Service Network!</h2>
-        <%- include('partials/flash') %>
-        <p>Our mission is to promote service across the world by connecting volunteers with service opportunities in
-            their community.</p>
+    <img class="main-logo"
+        src="/images/cse340-service-network.png"
+        alt="CSE 340 Service Network Logo"
+        width="600" height="300"
+        fetchpriority="high">
+    <% if (locals.user) { %>
+    <p><a href="/dashboard">My Dashboard</a></p>
+    <% } %>
+</main>
 
-        <img class="main-logo"
-            src="/images/cse340-service-network.png"
-            alt="CSE 340 Service Network Logo"
-            width="600" height="300"
-            fetchpriority="high">
-        <% if (locals.user) { %>
-        <p><a href="/dashboard">My Dashboard</a></p>
-        <% } %>
-    </main>
-
-    <%- include('partials/footer') %>
-</body>
-
-</html>
+<%- include('partials/footer') %>

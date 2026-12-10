@@ -1,9 +1,7 @@
 <%- include('partials/head') %>
+<%- include('partials/header') %>
 
-<body>
-    <%- include('partials/header') %>
-
-    <main>
+<main>
     <h1><%= locals.title || 'CSE 340 Service Network' %></h1>
     <h2>Upcoming Service Projects</h2>
     <% if (locals.isAdmin) { %>
@@ -28,7 +26,4 @@
     <% } %>
 </main>
 
-    <%- include('partials/footer') %>
-</body>
-
-</html>
+<%- include('partials/footer') %>

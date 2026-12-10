@@ -1,34 +1,29 @@
 <%- include('partials/head') %>
+<%- include('partials/header') %>
 
-<body>
-    <%- include('partials/header') %>
+<main>
+    <h1>Organization</h1>
+    <h2><%= organization.name %></h2>
+    <img class="org-logo" src="/images/<%= organization.logo_filename %>" alt="<%= organization.name %> logo" width="96" height="96">
+    <%- include('partials/flash') %>
+    <p><%= organization.description %></p>
+    <p>Contact: <a href="mailto:<%= organization.contact_email %>"><%= organization.contact_email %></a></p>
+    <% if (locals.isAdmin) { %>
+    <p><a class="button" href="/edit-organization/<%= organization.organization_id %>">Edit organization</a></p>
+    <% } %>
 
-    <main>
-        <h1>Organization</h1>
-        <h2><%= organization.name %></h2>
-        <img class="org-logo" src="/images/<%= organization.logo_filename %>" alt="<%= organization.name %> logo" width="96" height="96">
-        <%- include('partials/flash') %>
-        <p><%= organization.description %></p>
-        <p>Contact: <a href="mailto:<%= organization.contact_email %>"><%= organization.contact_email %></a></p>
-        <% if (locals.isAdmin) { %>
-        <p><a class="button" href="/edit-organization/<%= organization.organization_id %>">Edit organization</a></p>
-        <% } %>
+    <% if (projects.length === 0) { %>
+        <p>This organization has no service projects yet.</p>
+    <% } else { %>
+        <ul>
+            <% projects.forEach(project => { %>
+                <li>
+                    <a href="/project/<%= project.project_id %>"><strong><%= project.title %></strong></a><br>
+                    <%= project.project_date %> · <%= project.location %>
+                </li>
+            <% }); %>
+        </ul>
+    <% } %>
+</main>
 
-        <% if (projects.length === 0) { %>
-            <p>This organization has no service projects yet.</p>
-        <% } else { %>
-            <ul>
-                <% projects.forEach(project => { %>
-                    <li>
-                        <a href="/project/<%= project.project_id %>"><strong><%= project.title %></strong></a><br>
-                        <%= project.project_date %> · <%= project.location %>
-                    </li>
-                <% }); %>
-            </ul>
-        <% } %>
-    </main>
-
-    <%- include('partials/footer') %>
-</body>
-
-</html>
+<%- include('partials/footer') %>
