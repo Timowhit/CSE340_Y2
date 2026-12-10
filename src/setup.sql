@@ -105,9 +105,16 @@ CREATE TABLE IF NOT EXISTS users (
     role VARCHAR(20) NOT NULL DEFAULT 'volunteer' CHECK (role IN ('admin', 'volunteer'))
 );
 
--- Development volunteer account only. No administrator credentials are seeded.
--- Create a trusted account through /register, then promote it deliberately with:
--- UPDATE users SET role = 'admin' WHERE email = 'your-verified-email@example.com';
+-- Seed the grader administrator using the same scrypt format as src/utils/password.js.
+-- The login credentials are provided separately in the project submission notes.
+INSERT INTO users (name, email, password_hash, role) VALUES
+    ('Administrator', 'admin@example.com', 'b8f2c5a2a1f283e86873120536626dfc:dc9c3746945254c1b5d493224c42963cf46a0ac18d5dca242a432cc6deeca88aad57e146e6d42a02c51ff27f49bdf9237d09ffa1756a9f235304d7ff783975d5', 'admin')
+ON CONFLICT (email) DO UPDATE SET
+    name = EXCLUDED.name,
+    password_hash = EXCLUDED.password_hash,
+    role = EXCLUDED.role;
+
+-- Development volunteer account.
 INSERT INTO users (name, email, password_hash, role) VALUES
     ('Sample Volunteer', 'volunteer@example.org', 'fe1b8ed281e45885a0e9c753ced2b505:059d339a93e32e1e6987ce72137fe6f49816c46924ee4c65189a016b06e34d636a7a857dac8ec016e31abc1f9c55237a5a8ee34ba9e87d273620cc1c4d942fe6', 'volunteer')
 ON CONFLICT (email) DO UPDATE SET password_hash = EXCLUDED.password_hash;
