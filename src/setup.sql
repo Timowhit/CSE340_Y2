@@ -105,12 +105,10 @@ CREATE TABLE IF NOT EXISTS users (
     role VARCHAR(20) NOT NULL DEFAULT 'volunteer' CHECK (role IN ('admin', 'volunteer'))
 );
 
--- DEVELOPMENT-ONLY sample accounts (passwords are listed in the README).
--- Re-running this section resets the sample accounts' passwords to the README values, which
--- repairs a database that was seeded with an earlier, wrong hash.
--- Delete these rows or change their passwords before the app is reachable by anyone else.
+-- Development volunteer account only. No administrator credentials are seeded.
+-- Create a trusted account through /register, then promote it deliberately with:
+-- UPDATE users SET role = 'admin' WHERE email = 'your-verified-email@example.com';
 INSERT INTO users (name, email, password_hash, role) VALUES
-    ('Site Admin', 'admin@example.org', '41b2542b91d412f5e963cf7fdfb7b06d:7e3642569a108f831b83841dfa56a921f9b11009b7238dd453f7866e9a7e641da75acee1b1dbf836e1ce3f5c3e32320b5535fd3f1676c5f3afe1d1d15781c37a', 'admin'),
     ('Sample Volunteer', 'volunteer@example.org', 'fe1b8ed281e45885a0e9c753ced2b505:059d339a93e32e1e6987ce72137fe6f49816c46924ee4c65189a016b06e34d636a7a857dac8ec016e31abc1f9c55237a5a8ee34ba9e87d273620cc1c4d942fe6', 'volunteer')
 ON CONFLICT (email) DO UPDATE SET password_hash = EXCLUDED.password_hash;
 
