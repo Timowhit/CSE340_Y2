@@ -12,7 +12,7 @@ if (!process.env.DB_URL) {
 }
 
 const ssl = process.env.DB_CA
-    ? { ca: process.env.DB_CA.replace(/\\\\n/g, '\\n') }
+    ? { ca: process.env.DB_CA.replace(/\\n/g, '\n') }
     : process.env.DB_SSL_INSECURE === 'true'
         ? { rejectUnauthorized: false }
         : true;
