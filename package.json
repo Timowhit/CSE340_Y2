@@ -20,7 +20,8 @@
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "nodemon",
     "start": "node --env-file-if-exists=.env server.js",
-    "migrate": "node scripts/migrate.js"
+    "migrate": "node scripts/migrate.js",
+    "prestart": "node scripts/migrate.js"
   },
   "dependencies": {
     "connect-pg-simple": "^10.0.0",
